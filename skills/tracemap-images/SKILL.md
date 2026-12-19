@@ -32,12 +32,12 @@ Always use the published CLI (`@realjohndoe/tracemap` on npm), in this repo too,
 
 Read what is to be illustrated: for a change, its description and diff, wherever the caller points you to them; for existing behaviour, the code it runs through. Then decide, aiming for whatever makes it easiest for the reader (a reviewer, a new contributor, someone following a tutorial) to follow:
 
-| Subject | Images |
-| --- | --- |
-| Small change or small behaviour along one flow (a bug fix in a handler, a new option threaded through) | **1**: the whole trace highlighted |
-| Long feature or flow | **One trace, 2–5 images**, each highlighting a consecutive segment (e.g. steps 1–6 "request in", 7–12 "persistence", 13–17 "response"). Same trace file every time, so the tree is identical and the reader sees where each segment sits |
-| Several independent flows (CLI and web app both changed, a producer and a consumer) | **One image per flow**, each with its own trace |
-| Bug fix or refactor whose flow changed | **One comparison**: the flow before the change on the left, after it on the right, as one image with two panels side by side on the same tree. It counts as one image towards the five. If the flow is the same before and after (the fix is inside one step), it is not a comparison: draw the single flow, or nothing |
+| Subject                                                                                                | Images                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Small change or small behaviour along one flow (a bug fix in a handler, a new option threaded through) | **1**: the whole trace highlighted                                                                                                                                                                                                                                                                                      |
+| Long feature or flow                                                                                   | **One trace, 2–5 images**, each highlighting a consecutive segment (e.g. steps 1–6 "request in", 7–12 "persistence", 13–17 "response"). Same trace file every time, so the tree is identical and the reader sees where each segment sits                                                                                |
+| Several independent flows (CLI and web app both changed, a producer and a consumer)                    | **One image per flow**, each with its own trace                                                                                                                                                                                                                                                                         |
+| Bug fix or refactor whose flow changed                                                                 | **One comparison**: the flow before the change on the left, after it on the right, as one image with two panels side by side on the same tree. It counts as one image towards the five. If the flow is the same before and after (the fix is inside one step), it is not a comparison: draw the single flow, or nothing |
 
 **Not applicable** when the trace does not tell the reader anything: prose-only docs, plain config, dependency bumps, renames, formatting, a change confined to one file, test-only changes, or anything where every step would be the same file. Files that steer behaviour count as part of a trace even when they are not code: an agent skill that calls another skill, a workflow that runs a script, a hook. If following them gives an ordered run across several files, draw it. When the user asked for the images directly, lean towards drawing them: say if you think they add little, but do not refuse a clear request.
 
@@ -45,7 +45,7 @@ When unsure between N and N+1 images, choose fewer. One clear image beats three 
 
 ## 3. Write the trace files
 
-Keep the trace files in a scratch directory outside the repo (`mktemp -d`), not in the caller's directory. A trace file has one step per line, in execution order: a path relative to the root, which is normally the repo root (a directory ends in `/`; for flows that go beyond the root see below), then optionally ` # ` and a note. Lines starting with `#` are comments.
+Keep the trace files in a scratch directory outside the repo (`mktemp -d`), not in the caller's directory. A trace file has one step per line, in execution order: a path relative to the root, which is normally the repo root (a directory ends in `/`; for flows that go beyond the root see below), then optionally `#` and a note. Lines starting with `#` are comments.
 
 ```text
 # Trace: tracemap render with a trace map spec
@@ -89,6 +89,7 @@ Paths in a trace are relative to a **root**: normally the repo root, and in most
   ```
 
   A flow across two repos looks the same, with a group per repo (`web-app/src/api/client.ts`, `billing-service/src/routes/invoices.ts`) and outside steps only for what has no directory, for instance a person: `people/release-manager  # approves the deploy`.
+
 - **Only when it matters.** Use it when the flow goes out and the other part does something the reader needs to see, such as a released package running or a service answering, or when it is the point of the image. If the main root only fires a call and nothing beyond it is worth following, a note on its step is enough ("calls the GitHub API"). Never draw the standard library, dependencies, the OS or the test framework.
 - **All or nothing per set of images.** The prefix adds a level to every path. Once any image of a set uses it, every image of that set uses it, so the trees stay the same; without anything beyond the root, keep plain paths and no prefix.
 - **Say so in the description.** Name each root and each outside step (including who or what it is), and what the picture cannot show about them. The tree lists siblings alphabetically, so the groups appear in that order, whichever step comes first.

@@ -8,16 +8,13 @@
     "url": "git+https://github.com/realJohnDoe/tracemap.git",
     "directory": "packages/cli"
   },
-  "type": "module",
   "bin": {
     "tracemap": "./dist/tracemap.js"
   },
   "files": [
     "dist"
   ],
-  "engines": {
-    "node": ">=20"
-  },
+  "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run",
@@ -34,5 +31,8 @@
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite-plus": "1.7.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

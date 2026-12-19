@@ -7,10 +7,15 @@ Core exposes a single trace map spec type that fully describes an image, and bot
 ```ts
 // Shape agreed during design; names may be refined in code.
 type TraceMapSpec = {
-  panels: [Panel] | [Panel, Panel] // two panels = side by side
-  theme: 'light' | 'dark'
-}
-type Panel = { trace: string; title?: string; color?: ColorName; highlight?: [from: number, to: number] }
+  panels: [Panel] | [Panel, Panel]; // two panels = side by side
+  theme: "light" | "dark";
+};
+type Panel = {
+  trace: string;
+  title?: string;
+  color?: ColorName;
+  highlight?: [from: number, to: number];
+};
 ```
 
 There is no layout field: side by side is the only arrangement for now.

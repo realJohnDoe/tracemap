@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vp dev",
     "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run",
     "build": "vp build",
     "preview": "vp preview"
   },

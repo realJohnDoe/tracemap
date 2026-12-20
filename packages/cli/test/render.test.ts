@@ -246,6 +246,24 @@ describe("tracemap render errors", () => {
       o(),
     );
     fails(
+      /unknown theme/,
+      1,
+      "render",
+      "--spec",
+      specFile({ panels: [{ trace: "a.ts" }], theme: "sepia" }),
+      "-o",
+      o(),
+    );
+    fails(
+      /malformed title/,
+      1,
+      "render",
+      "--spec",
+      specFile({ panels: [{ trace: "a.ts", title: 5 }] }),
+      "-o",
+      o(),
+    );
+    fails(
       /out of range/,
       1,
       "render",

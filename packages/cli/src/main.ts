@@ -4,6 +4,8 @@ import { Command, CommanderError } from "commander";
 import { svgToPng } from "./png";
 import {
   COLOR_NAMES,
+  SpecError,
+  checkSpec,
   parseTrace,
   renderTraceMap,
   type ColorName,
@@ -95,19 +97,15 @@ function specFromJson(text: string): TraceMapSpec {
   } catch (e) {
     throw new CliError(`The spec is not valid JSON: ${(e as Error).message}`);
   }
-  const spec = raw as Partial<TraceMapSpec> | null;
-  if (!spec || !Array.isArray(spec.panels) || spec.panels.length < 1 || spec.panels.length > 2) {
-    throw new CliError('The spec needs "panels": a list of one or two panels');
+  let spec: TraceMapSpec;
+  try {
+    spec = checkSpec(raw);
+  } catch (e) {
+    if (e instanceof SpecError) throw new CliError(e.message);
+    throw e;
   }
-  spec.panels.forEach((p, i) => {
-    if (!p || typeof p.trace !== "string")
-      throw new CliError(`Panel ${i + 1}: "trace" must be the trace file text`);
-    if (p.highlight !== undefined && (!Array.isArray(p.highlight) || p.highlight.length !== 2)) {
-      throw new CliError(`Panel ${i + 1}: "highlight" must be [from, to]`);
-    }
-    checkPanel(p, spec.panels!.length > 1 ? `Panel ${i + 1}: ` : "");
-  });
-  return spec as TraceMapSpec;
+  spec.panels.forEach((p, i) => checkPanel(p, spec.panels.length > 1 ? `Panel ${i + 1}: ` : ""));
+  return spec;
 }
 
 interface RenderOptions extends OutputOptions {

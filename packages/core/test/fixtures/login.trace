@@ -1,0 +1,18 @@
+# Trace: POST /login with a valid password (integration test)
+# One path per line, in execution order. Text after " # " is an optional note.
+tests/integration/test_login.py      # Test sends POST /login with valid credentials
+src/app/main.py                      # App receives the request, middleware chain starts
+src/app/middleware/rate_limit.py     # Request counted against the per-IP limit
+src/app/routes/auth.py               # Route handler login() is selected
+src/app/schemas/auth.py              # Request body validated as LoginRequest
+src/app/services/auth_service.py     # authenticate() takes over
+src/app/models/user.py               # User lookup by email
+src/app/db/session.py                # Database session opened
+src/app/models/user.py               # Row mapped to a User object
+src/app/security/passwords.py        # Password hash verified
+src/app/config/settings.py           # Token lifetime read from settings
+src/app/security/tokens.py           # Access token signed
+src/app/services/auth_service.py     # Result returned to the route
+src/app/routes/auth.py               # 200 response built with the token
+src/app/middleware/                  # Response headers added on the way out
+tests/integration/test_login.py      # Test asserts status 200 and a valid token

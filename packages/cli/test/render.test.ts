@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import {
   COLOR_NAMES,
-  EXAMPLE,
   cliCommand,
   normalizeSpec,
   renderTraceMap,
@@ -16,6 +15,7 @@ import {
 const bin = fileURLToPath(new URL("../bin/tracemap.js", import.meta.url));
 const fixture = (f: string) =>
   fileURLToPath(new URL(`../../core/test/fixtures/${f}`, import.meta.url));
+const EXAMPLE = readFileSync(fixture("login.trace"), "utf8");
 const golden = (name: string) => readFileSync(fixture(`${name}.svg`), "utf8");
 const tmp = mkdtempSync(join(tmpdir(), "tracemap-"));
 
@@ -24,8 +24,7 @@ const run = (...args: string[]) => {
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
 };
 
-const exampleFile = join(tmp, "example.trace");
-writeFileSync(exampleFile, EXAMPLE);
+const exampleFile = fixture("login.trace");
 let n = 0;
 const out = () => join(tmp, `out${n++}.svg`);
 const specFile = (spec: unknown) => {

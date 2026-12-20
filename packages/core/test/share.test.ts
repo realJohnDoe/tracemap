@@ -1,12 +1,14 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  EXAMPLE,
   cliCommand,
   decodeShareFragment,
   encodeShareFragment,
   renderTraceMap,
   type TraceMapSpec,
 } from "../src";
+
+const EXAMPLE = readFileSync(new URL("./fixtures/login.trace", import.meta.url), "utf8");
 
 const specs: Record<string, TraceMapSpec> = {
   single: {

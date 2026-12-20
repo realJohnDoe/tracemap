@@ -34,6 +34,14 @@ jobs:
       - run: pnpm run typecheck
       # Golden-SVG tests: fail when rendering changes.
       - run: pnpm test
+      # Run the tarball npm would install, from outside the workspace, so a missing dependency fails here.
+      - run: |
+          pnpm --filter @realjohndoe/tracemap pack --pack-destination "$RUNNER_TEMP/pack"
+          cd "$(mktemp -d)"
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/pack/realjohndoe-tracemap-*.tgz
+          printf 'src/index.ts\nsrc/util.ts\n' > t.trace
+          npx tracemap render t.trace -o t.svg
+          grep -q '<svg' t.svg
       # The build uses a relative base, so it works from any subfolder.
       - run: pnpm run build
       - uses: actions/upload-artifact@v7

@@ -11,7 +11,7 @@ Read [GLOSSARY.md](./GLOSSARY.md) and the ADRs in [docs/adr/](./docs/adr/) befor
 A pnpm workspace monorepo (see [ADR-0001](./docs/adr/0001-workspaces-with-shared-core-and-cli-only-on-npm.md) and [ADR-0014](./docs/adr/0014-pnpm-replaces-npm-for-development.md)), built with [Vite+](https://viteplus.dev), React, TypeScript and Tailwind CSS v4:
 
 - `packages/core`: private `@tracemap/core`. Parsing, tree layout and SVG rendering, with no DOM dependency. Its public interface is the trace map spec type and `renderTraceMap`, which takes a trace map spec and returns SVG; it is tested against golden SVG fixtures in `packages/core/test/fixtures/`.
-- `packages/cli`: the `tracemap` command, published to npm as `@realjohndoe/tracemap` with core bundled in (`pnpm --filter @realjohndoe/tracemap run build` bundles it into `dist/`). In the workspace it runs from the TypeScript sources without a build step, so `packages/cli/bin/tracemap.js` is the entry point for tests.
+- `packages/cli`: the `tracemap` command, published to npm as `@realjohndoe/tracemap` with core bundled in (`pnpm --filter @realjohndoe/tracemap run build` bundles it into `dist/`). Its tests run that bundle (`pretest` builds it), and CI also installs the packed tarball outside the workspace. `packages/cli/bin/tracemap.js` still runs the TypeScript sources for development.
 - `apps/web`: the React web app. Browser-only helpers (SVG/PNG export, clipboard) live here.
 - `skills/`: agent skills, see [PR skill](#pr-skill).
 

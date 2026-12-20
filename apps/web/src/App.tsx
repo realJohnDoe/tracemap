@@ -19,7 +19,7 @@ import { download, serializeSvg, svgToPngBlob } from "./lib/export";
 import { usePageTheme } from "./lib/pageTheme";
 
 const btn =
-  "cursor-pointer rounded-md border border-line bg-panel px-3 py-[5px] text-[13px] text-ink hover:border-trail";
+  "cursor-pointer rounded-md border border-line bg-panel px-3 py-[5px] text-[13px] text-ink hover:border-accent";
 const lbl = "flex justify-between text-[11px] uppercase tracking-[0.08em] text-muted";
 const val = "font-mono text-[13px] font-semibold normal-case tracking-normal text-ink";
 const field = "rounded-md border border-line bg-bg px-2 py-[5px] text-[13px] text-ink";
@@ -385,7 +385,7 @@ export default function App() {
   };
   const modeBtn = (m: "single" | "compare", name: string) => (
     <button
-      className={`${btn} ${mode === m ? "!border-trail font-medium" : ""}`}
+      className={`${btn} ${mode === m ? "!border-accent font-medium" : ""}`}
       aria-pressed={mode === m}
       onClick={() => switchMode(m)}
     >
@@ -401,7 +401,7 @@ export default function App() {
           <button
             type="button"
             onClick={togglePageTheme}
-            className="theme-fade relative grid size-9 cursor-pointer place-items-center rounded-full border border-line bg-panel text-ink hover:border-trail"
+            className="theme-fade relative grid size-9 cursor-pointer place-items-center rounded-full border border-line bg-panel text-ink hover:border-accent"
             aria-label={`Switch to ${pageTheme === "dark" ? "light" : "dark"} page theme`}
           >
             <Moon
@@ -487,7 +487,7 @@ export default function App() {
                   ◀
                 </button>
                 <button
-                  className={`${btn} !border-trail !bg-trail font-medium !text-bg`}
+                  className={`${btn} !border-accent !bg-accent font-medium !text-bg`}
                   onClick={togglePlay}
                 >
                   {playing ? "Pause" : "Play"}

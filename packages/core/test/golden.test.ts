@@ -1,17 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  COLOR_NAMES,
-  EXAMPLE,
-  renderTraceMap,
-  type Panel,
-  type Theme,
-  type TraceMapSpec,
-} from "../src";
+import { COLOR_NAMES, renderTraceMap, type Panel, type Theme, type TraceMapSpec } from "../src";
 
 const dir = (f: string) => fileURLToPath(new URL(`./fixtures/${f}`, import.meta.url));
 const read = (f: string) => readFileSync(dir(f), "utf8");
+const EXAMPLE = read("login.trace");
 
 // Set UPDATE_GOLDEN=1 to regenerate the committed SVG fixtures after an intended rendering change.
 const update = !!process.env.UPDATE_GOLDEN;

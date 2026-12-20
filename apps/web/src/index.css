@@ -13,8 +13,12 @@
   --trail: light-dark(#2a5bd7, #6e9bff);
   --now: light-dark(#d9531e, #ff8a4c);
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 
 @theme inline {
   --color-bg: var(--bg);
@@ -36,9 +40,31 @@
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
-  input[type="range"] { @apply w-full m-0; accent-color: var(--trail); }
-  .theme-icon { transition: transform 0.25s, opacity 0.25s; }
-  body, .theme-fade { transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
-  @media (prefers-reduced-motion: reduce) { body, .theme-fade, .theme-icon { transition: none; } }
-  :is(button, input, textarea, summary):focus-visible { outline: 2px solid var(--trail); outline-offset: 2px; }
+  input[type="range"] {
+    @apply w-full m-0;
+    accent-color: var(--trail);
+  }
+  .theme-icon {
+    transition:
+      transform 0.25s,
+      opacity 0.25s;
+  }
+  body,
+  .theme-fade {
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      border-color 0.2s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body,
+    .theme-fade,
+    .theme-icon {
+      transition: none;
+    }
+  }
+  :is(button, input, textarea, summary):focus-visible {
+    outline: 2px solid var(--trail);
+    outline-offset: 2px;
+  }
 }

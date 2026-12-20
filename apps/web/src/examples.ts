@@ -17,10 +17,10 @@ src/api/services/cart_service.ts         # Updated cart returned to the route
 src/api/routes/cart.ts                   # 200 response built with the cart
 src/web/hooks/useCart.ts                 # Optimistic state replaced by the server's cart
 src/web/components/CartBadge.tsx         # Item count in the header updated
-`
+`;
 
 /** The server-side business logic, from the service to the cart row: steps 6 to 10. */
-export const SINGLE_HIGHLIGHT: [number, number] = [6, 10]
+export const SINGLE_HIGHLIGHT: [number, number] = [6, 10];
 
 // The overselling fix: checking the stock and then inserting the cart row left a gap that two shoppers could both slip through.
 const AFTER = `# Trace: clicking "Add to cart", with the stock reserved atomically (overselling fix)
@@ -39,7 +39,7 @@ src/api/services/cart_service.ts         # Updated cart returned to the route
 src/api/routes/cart.ts                   # 200 response built with the cart
 src/web/hooks/useCart.ts                 # Optimistic state replaced by the server's cart
 src/web/components/CartBadge.tsx         # Item count in the header updated
-`
+`;
 
 /**
  * Compare mode: the same "Add to cart" request before and after the overselling fix. The stock check
@@ -51,4 +51,4 @@ export const COMPARE_EXAMPLE = {
   // The server-side business logic on both sides, like the normal-mode highlight.
   beforeHighlight: SINGLE_HIGHLIGHT,
   afterHighlight: [6, 10] as [number, number],
-}
+};

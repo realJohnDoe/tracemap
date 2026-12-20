@@ -12,7 +12,8 @@ import {
   type TraceMapSpec,
 } from "@tracemap/core";
 
-const bin = fileURLToPath(new URL("../bin/tracemap.js", import.meta.url));
+// The bundle npm ships (built by `pretest`), not the tsx shim.
+const bin = fileURLToPath(new URL("../dist/tracemap.js", import.meta.url));
 const fixture = (f: string) =>
   fileURLToPath(new URL(`../../core/test/fixtures/${f}`, import.meta.url));
 const EXAMPLE = readFileSync(fixture("login.trace"), "utf8");

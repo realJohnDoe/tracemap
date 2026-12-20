@@ -1,10 +1,9 @@
-import { COLOR_NAMES, type Panel, type TraceMapSpec } from "./spec";
-import { parseTrace } from "./trace";
+import { checkSpec, normalizeSpec, SpecError, type TraceMapSpec } from "./spec";
 
 /** Prefix of the share link fragment; the number is the format version (ADR-0011). */
 const PREFIX = "t=1.";
 
-/** Thrown when a share link or a spec cannot be turned into a trace map spec. */
+/** Thrown when a share link cannot be turned into a trace map spec. */
 export class ShareError extends Error {}
 
 const toBase64Url = (bytes: Uint8Array): string => {
@@ -30,63 +29,6 @@ const pipe = async (
   writer.close().catch(() => {});
   return new Uint8Array(await new Response(stream.readable).arrayBuffer());
 };
-
-/**
- * Makes a trace map spec exact and portable: highlights are clamped to the trace, defaults are dropped
- * and empty titles removed, so the same image always gives the same JSON.
- */
-export function normalizeSpec(spec: TraceMapSpec): TraceMapSpec {
-  const panel = (p: Panel): Panel => {
-    const out: Panel = { trace: p.trace };
-    if (p.title) out.title = p.title;
-    if (p.color && p.color !== "blue") out.color = p.color;
-    if (p.highlight) {
-      const n = Math.max(parseTrace(p.trace).length, 1);
-      const clamp = (k: number) => Math.min(Math.max(k, 1), n);
-      out.highlight = [clamp(p.highlight[0]), clamp(p.highlight[1])];
-    }
-    return out;
-  };
-  const panels = spec.panels.map(panel) as TraceMapSpec["panels"];
-  return spec.theme === "dark" ? { panels, theme: "dark" } : { panels };
-}
-
-/** Checks parsed JSON and returns it as a trace map spec, or throws a ShareError saying what is wrong. */
-export function checkSpec(raw: unknown): TraceMapSpec {
-  const spec = raw as Partial<TraceMapSpec> | null;
-  if (
-    !spec ||
-    typeof spec !== "object" ||
-    !Array.isArray(spec.panels) ||
-    spec.panels.length < 1 ||
-    spec.panels.length > 2
-  ) {
-    throw new ShareError("The link does not hold a trace map spec with one or two panels.");
-  }
-  if (spec.theme !== undefined && spec.theme !== "light" && spec.theme !== "dark")
-    throw new ShareError("The link holds an unknown theme.");
-  for (const p of spec.panels as Partial<Panel>[]) {
-    if (!p || typeof p.trace !== "string")
-      throw new ShareError("The link holds a panel without a trace.");
-    if (p.title !== undefined && typeof p.title !== "string")
-      throw new ShareError("The link holds a panel with a malformed title.");
-    if (p.color !== undefined && !(COLOR_NAMES as readonly unknown[]).includes(p.color))
-      throw new ShareError("The link holds an unknown color.");
-    const h = p.highlight as unknown;
-    if (
-      h !== undefined &&
-      !(
-        Array.isArray(h) &&
-        h.length === 2 &&
-        h.every((k) => Number.isInteger(k) && k >= 1) &&
-        h[0] <= h[1]
-      )
-    ) {
-      throw new ShareError("The link holds a malformed highlight.");
-    }
-  }
-  return spec as TraceMapSpec;
-}
 
 /** The share link fragment (without the leading "#") for a trace map spec (ADR-0011). */
 export async function encodeShareFragment(spec: TraceMapSpec): Promise<string> {
@@ -119,7 +61,13 @@ export async function decodeShareFragment(fragment: string): Promise<TraceMapSpe
   } catch {
     throw new ShareError("The link is malformed or truncated.");
   }
-  return checkSpec(raw);
+  try {
+    return checkSpec(raw);
+  } catch (e) {
+    if (e instanceof SpecError)
+      throw new ShareError(`The link is not a valid share link. ${e.message}.`);
+    throw e;
+  }
 }
 
 /** Quotes a word for a POSIX shell, only when it needs it. */

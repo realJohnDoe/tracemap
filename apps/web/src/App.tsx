@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
 import {
   COLOR_NAMES,
@@ -10,13 +10,11 @@ import {
   parseTrace,
   renderTraceMap,
   type ColorName,
-  type Panel,
-  type Theme,
-  type TraceMapSpec,
 } from "@tracemap/core";
 import { COMPARE_EXAMPLE, SINGLE_EXAMPLE, SINGLE_HIGHLIGHT } from "./examples";
 import { download, serializeSvg, svgToPngBlob } from "./lib/export";
 import { usePageTheme } from "./lib/pageTheme";
+import { clampStep, fromSpec, highlightRange, toSpec, type Side, type View } from "./lib/view";
 
 const btn =
   "cursor-pointer rounded-md border border-line bg-panel px-3 py-[5px] text-[13px] text-ink hover:border-accent";
@@ -25,14 +23,6 @@ const val = "font-mono text-[13px] font-semibold normal-case tracking-normal tex
 const field = "rounded-md border border-line bg-bg px-2 py-[5px] text-[13px] text-ink";
 const area =
   "w-full resize-y whitespace-pre overflow-auto rounded-md border border-line bg-bg p-2.5 font-mono text-xs leading-normal text-ink";
-
-/** One panel's controls in Compare mode; a null highlight means the whole trace. */
-interface Side {
-  trace: string;
-  title: string;
-  color: ColorName;
-  highlight: [number, number] | null;
-}
 
 // Same defaults as `tracemap compare`: titled before and after, both sides in the same color.
 const SIDES: [Side, Side] = [
@@ -50,39 +40,36 @@ const SIDES: [Side, Side] = [
   },
 ];
 
-const toSide = (p: Panel): Side => ({
-  trace: p.trace,
-  title: p.title ?? "",
-  color: p.color ?? "blue",
-  highlight: p.highlight ?? null,
-});
+const SINGLE: Side = {
+  trace: SINGLE_EXAMPLE,
+  title: "",
+  color: "blue",
+  highlight: SINGLE_HIGHLIGHT,
+};
 
-const toPanel = (s: Side): Panel => ({
-  trace: s.trace,
-  title: s.title || undefined,
-  color: s.color,
-  highlight: s.highlight ?? undefined,
-});
-
+/** One panel's controls: Compare mode shows two, single mode one with Play and Prev/Next as `extras`. */
 function SideControls({
+  id,
   name,
   side,
   onChange,
+  extras,
+  showTrace = true,
 }: {
-  name: "Left" | "Right";
+  id: string;
+  name?: string;
   side: Side;
   onChange: (s: Side) => void;
+  extras?: ReactNode;
+  showTrace?: boolean;
 }) {
   const n = useMemo(() => parseTrace(side.trace).length, [side.trace]);
-  const clamp = (k: number) => Math.min(Math.max(k, 1), Math.max(n, 1));
-  const from = side.highlight ? clamp(side.highlight[0]) : 1;
-  const to = side.highlight ? clamp(side.highlight[1]) : Math.max(n, 1);
-  const id = name.toLowerCase();
+  const [from, to] = highlightRange(side.highlight, n);
   const set = (patch: Partial<Side>) => onChange({ ...side, ...patch });
 
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 rounded-lg border border-line bg-panel px-4 py-3.5">
-      <legend className="px-1 font-medium">{name}</legend>
+      {name && <legend className="px-1 font-medium">{name}</legend>}
       <label htmlFor={`${id}-title`} className={lbl}>
         Title
       </label>
@@ -138,33 +125,37 @@ function SideControls({
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
+        {extras}
         <button className={btn} onClick={() => set({ highlight: null })}>
           Whole trace
         </button>
       </div>
-      <label htmlFor={`${id}-trace`} className={lbl}>
-        Trace
-      </label>
-      <textarea
-        id={`${id}-trace`}
-        className={`${area} min-h-[180px]`}
-        spellCheck={false}
-        value={side.trace}
-        onChange={(e) => set({ trace: e.target.value })}
-      />
+      {showTrace && (
+        <>
+          <label htmlFor={`${id}-trace`} className={lbl}>
+            Trace
+          </label>
+          <textarea
+            id={`${id}-trace`}
+            className={`${area} min-h-[180px]`}
+            spellCheck={false}
+            value={side.trace}
+            onChange={(e) => set({ trace: e.target.value })}
+          />
+        </>
+      )}
     </fieldset>
   );
 }
 
 export default function App() {
-  const [mode, setMode] = useState<"single" | "compare">("single");
-  const [sides, setSides] = useState<[Side, Side]>(SIDES);
-  const [text, setText] = useState(SINGLE_EXAMPLE);
-  // Trace map spec fields; a null highlight means the whole trace.
-  const [highlight, setHighlight] = useState<[number, number] | null>(SINGLE_HIGHLIGHT);
-  const [color, setColor] = useState<ColorName>("blue");
-  const [title, setTitle] = useState("");
-  const [theme, setTheme] = useState<Theme>("light");
+  const [view, setView] = useState<View>({
+    mode: "single",
+    theme: "light",
+    single: SINGLE,
+    sides: SIDES,
+  });
+  const { mode, theme, single: panel, sides } = view;
   const [pageTheme, togglePageTheme] = usePageTheme();
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("");
@@ -174,40 +165,27 @@ export default function App() {
   const [linkRead, setLinkRead] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const text = panel.trace;
   const steps = useMemo(() => parseTrace(text), [text]);
   const n = steps.length;
-  const clamp = (k: number) => Math.min(Math.max(k, 1), Math.max(n, 1));
-  const from = highlight ? clamp(highlight[0]) : 1;
-  const to = highlight ? clamp(highlight[1]) : Math.max(n, 1);
+  const [from, to] = highlightRange(panel.highlight, n);
 
-  const spec: TraceMapSpec = useMemo(
-    () =>
-      mode === "compare"
-        ? { panels: [toPanel(sides[0]), toPanel(sides[1])], theme }
-        : {
-            panels: [
-              { trace: text, title: title || undefined, color, highlight: highlight ?? undefined },
-            ],
-            theme,
-          },
-    [mode, sides, text, title, color, highlight, theme],
-  );
+  const spec = useMemo(() => toSpec(view), [view]);
   const svg = useMemo(() => renderTraceMap(spec), [spec]);
 
-  const applySpec = (next: TraceMapSpec) => {
+  const setTheme = (t: View["theme"]) => setView((v) => ({ ...v, theme: t }));
+  const setSides = (s: View["sides"]) => setView((v) => ({ ...v, sides: s }));
+  const setPanel = (p: Side) => setView((v) => ({ ...v, single: p }));
+  const setHighlight = (h: Side["highlight"]) =>
+    setView((v) => ({ ...v, single: { ...v.single, highlight: h } }));
+  const editPanel = (p: Side) => {
     setPlaying(false);
-    setTheme(next.theme ?? "light");
-    if (next.panels.length === 2) {
-      setMode("compare");
-      setSides([toSide(next.panels[0]), toSide(next.panels[1])]);
-    } else {
-      const side = toSide(next.panels[0]);
-      setMode("single");
-      setText(side.trace);
-      setTitle(side.title);
-      setColor(side.color);
-      setHighlight(side.highlight);
-    }
+    setPanel(p);
+  };
+
+  const applySpec = (next: Parameters<typeof fromSpec>[0]) => {
+    setPlaying(false);
+    setView((v) => fromSpec(next, v));
   };
 
   // Opening a share link restores its view; a link that cannot be read leaves the example in place.
@@ -268,15 +246,7 @@ export default function App() {
 
   const goStep = (k: number) => {
     setPlaying(false);
-    setHighlight([clamp(k), clamp(k)]);
-  };
-  const setFrom = (k: number) => {
-    setPlaying(false);
-    setHighlight([k, Math.max(k, to)]);
-  };
-  const setTo = (k: number) => {
-    setPlaying(false);
-    setHighlight([Math.min(from, k), k]);
+    setHighlight([clampStep(k, n), clampStep(k, n)]);
   };
   const single = from === to;
 
@@ -298,11 +268,7 @@ export default function App() {
     setPlaying(true);
   };
 
-  const loadText = (t: string) => {
-    setPlaying(false);
-    setText(t);
-    setHighlight(null);
-  };
+  const loadText = (t: string) => editPanel({ ...panel, trace: t, highlight: null });
   const getSvg = () => {
     const el = panelRef.current?.querySelector("svg");
     return el ? { el, source: serializeSvg(el) } : null;
@@ -393,11 +359,11 @@ export default function App() {
   };
 
   const s = single ? steps[from - 1] : undefined;
-  const switchMode = (m: "single" | "compare") => {
+  const switchMode = (m: View["mode"]) => {
     setPlaying(false);
-    setMode(m);
+    setView((v) => ({ ...v, mode: m }));
   };
-  const modeBtn = (m: "single" | "compare", name: string) => (
+  const modeBtn = (m: View["mode"], name: string) => (
     <button
       className={`${btn} ${mode === m ? "!border-accent font-medium" : ""}`}
       aria-pressed={mode === m}
@@ -460,98 +426,52 @@ export default function App() {
 
       {mode === "compare" ? (
         <section aria-label="Trace map spec" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <SideControls name="Left" side={sides[0]} onChange={(l) => setSides([l, sides[1]])} />
-          <SideControls name="Right" side={sides[1]} onChange={(r) => setSides([sides[0], r])} />
+          <SideControls
+            id="left"
+            name="Left"
+            side={sides[0]}
+            onChange={(l) => setSides([l, sides[1]])}
+          />
+          <SideControls
+            id="right"
+            name="Right"
+            side={sides[1]}
+            onChange={(r) => setSides([sides[0], r])}
+          />
         </section>
       ) : (
         <>
-          <section
-            aria-label="Trace map spec"
-            className="grid grid-cols-1 gap-x-6 gap-y-3.5 rounded-lg border border-line bg-panel px-4 py-3.5 sm:grid-cols-2"
-          >
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <label htmlFor="from" className={lbl}>
-                Highlight from <b className={val}>{n ? `${from} / ${n}` : "0 / 0"}</b>
-              </label>
-              <input
-                id="from"
-                type="range"
-                min={1}
-                max={Math.max(1, n)}
-                value={from}
-                onChange={(e) => setFrom(Number(e.target.value))}
-              />
-              <label htmlFor="to" className={lbl}>
-                Highlight to <b className={val}>{n ? `${to} / ${n}` : "0 / 0"}</b>
-              </label>
-              <input
-                id="to"
-                type="range"
-                min={1}
-                max={Math.max(1, n)}
-                value={to}
-                onChange={(e) => setTo(Number(e.target.value))}
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  className={btn}
-                  aria-label="Previous step"
-                  onClick={() => goStep(single ? from - 1 : from)}
-                >
-                  ◀
-                </button>
-                <button
-                  className={`${btn} !border-accent !bg-accent font-medium !text-bg`}
-                  onClick={togglePlay}
-                >
-                  {playing ? "Pause" : "Play"}
-                </button>
-                <button
-                  className={btn}
-                  aria-label="Next step"
-                  onClick={() => goStep(single ? from + 1 : from)}
-                >
-                  ▶
-                </button>
-                <button
-                  className={btn}
-                  onClick={() => {
-                    setPlaying(false);
-                    setHighlight(null);
-                  }}
-                >
-                  Whole trace
-                </button>
-              </div>
-            </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <label htmlFor="color" className={lbl}>
-                Color
-              </label>
-              <select
-                id="color"
-                className={field}
-                value={color}
-                onChange={(e) => setColor(e.target.value as ColorName)}
-              >
-                {COLOR_NAMES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="title" className={lbl}>
-                Title
-              </label>
-              <input
-                id="title"
-                type="text"
-                className={field}
-                placeholder="Optional, drawn above the tree"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
+          <section aria-label="Trace map spec">
+            <SideControls
+              id="single"
+              side={panel}
+              onChange={editPanel}
+              showTrace={false}
+              extras={
+                <>
+                  <button
+                    className={btn}
+                    aria-label="Previous step"
+                    onClick={() => goStep(single ? from - 1 : from)}
+                  >
+                    ◀
+                  </button>
+                  <button
+                    className={`${btn} !border-accent !bg-accent font-medium !text-bg`}
+                    onClick={togglePlay}
+                  >
+                    {playing ? "Pause" : "Play"}
+                  </button>
+                  <button
+                    className={btn}
+                    aria-label="Next step"
+                    onClick={() => goStep(single ? from + 1 : from)}
+                  >
+                    ▶
+                  </button>
+                </>
+              }
+            />
           </section>
 
           <div className="flex min-h-[3.2em] flex-col gap-0.5 px-0.5" aria-live="polite">
@@ -604,10 +524,7 @@ export default function App() {
                 spellCheck={false}
                 aria-label="Trace input"
                 value={text}
-                onChange={(e) => {
-                  setPlaying(false);
-                  setText(e.target.value);
-                }}
+                onChange={(e) => editPanel({ ...panel, trace: e.target.value })}
               />
               <div className="flex flex-wrap items-center gap-2">
                 <label className={btn} htmlFor="file">
@@ -627,10 +544,9 @@ export default function App() {
                 />
                 <button
                   className={btn}
-                  onClick={() => {
-                    loadText(SINGLE_EXAMPLE);
-                    setHighlight(SINGLE_HIGHLIGHT);
-                  }}
+                  onClick={() =>
+                    editPanel({ ...panel, trace: SINGLE.trace, highlight: SINGLE.highlight })
+                  }
                 >
                   Reset example
                 </button>

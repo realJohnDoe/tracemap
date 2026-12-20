@@ -7,6 +7,7 @@
     "dev": "pnpm --filter @tracemap/web dev",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "build": "pnpm --filter @tracemap/web build",

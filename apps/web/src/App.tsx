@@ -228,9 +228,11 @@ export default function App() {
       }
       setLinkRead(true);
     };
-    open();
+    void open();
     const onHash = () => {
-      if (location.hash.startsWith("#t=")) (setLinkRead(false), open());
+      if (!location.hash.startsWith("#t=")) return;
+      setLinkRead(false);
+      void open();
     };
     window.addEventListener("hashchange", onHash);
     return () => {
@@ -243,9 +245,11 @@ export default function App() {
   useEffect(() => {
     if (!linkRead || !svg) return;
     let current = true;
-    encodeShareFragment(spec).then((f) => {
-      if (current && location.hash.slice(1) !== f) history.replaceState(null, "", "#" + f);
-    });
+    encodeShareFragment(spec)
+      .then((f) => {
+        if (current && location.hash.slice(1) !== f) history.replaceState(null, "", "#" + f);
+      })
+      .catch(() => {}); // The address bar just stays as it is when the link cannot be built.
     return () => {
       current = false;
     };
@@ -337,8 +341,18 @@ export default function App() {
   };
 
   const copyLink = async () => {
-    const fragment = await encodeShareFragment(spec);
-    const url = location.origin + location.pathname + location.search + "#" + fragment;
+    let url: string;
+    try {
+      url =
+        location.origin +
+        location.pathname +
+        location.search +
+        "#" +
+        (await encodeShareFragment(spec));
+    } catch {
+      setStatus("This browser cannot build a share link.");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url);
       setSvgSource(null);
@@ -607,7 +621,7 @@ export default function App() {
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (!f) return;
-                    f.text().then(loadText);
+                    void f.text().then(loadText);
                     e.target.value = "";
                   }}
                 />
@@ -624,10 +638,10 @@ export default function App() {
             </>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <button className={btn} onClick={copySvg}>
+            <button className={btn} onClick={() => void copySvg()}>
               Copy SVG
             </button>
-            <button className={btn} onClick={savePng}>
+            <button className={btn} onClick={() => void savePng()}>
               Download PNG
             </button>
             <button className={btn} onClick={saveSvg}>
@@ -635,10 +649,10 @@ export default function App() {
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button className={btn} onClick={copyLink}>
+            <button className={btn} onClick={() => void copyLink()}>
               Copy share link
             </button>
-            <button className={btn} onClick={copyCommand}>
+            <button className={btn} onClick={() => void copyCommand()}>
               Copy CLI command
             </button>
             <button className={btn} onClick={saveSpec}>

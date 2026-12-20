@@ -32,6 +32,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run fmt:check
       - run: pnpm run typecheck
+      - run: pnpm run lint
       # Golden-SVG tests: fail when rendering changes.
       - run: pnpm test
       # Run the tarball npm would install, from outside the workspace, so a missing dependency fails here.

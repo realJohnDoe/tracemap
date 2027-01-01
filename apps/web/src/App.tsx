@@ -592,6 +592,23 @@ export default function App() {
           )}
         </div>
       </details>
+
+      <footer className="text-center text-xs text-muted">
+        by{" "}
+        <a
+          className="text-muted underline underline-offset-2 hover:text-ink"
+          href="https://realjohndoe.github.io/"
+        >
+          Johannes Döllinger
+        </a>{" "}
+        ·{" "}
+        <a
+          className="text-muted underline underline-offset-2 hover:text-ink"
+          href="https://github.com/realJohnDoe/tracemap"
+        >
+          Source
+        </a>
+      </footer>
     </div>
   );
 }

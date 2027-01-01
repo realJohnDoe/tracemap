@@ -9,7 +9,7 @@
     "fmt:check": "vp fmt --check",
     "lint": "vp lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "node --test .github/scripts/*.test.mjs && pnpm -r test",
     "build": "pnpm --filter @tracemap/web build",
     "preview": "pnpm --filter @tracemap/web preview"
   },

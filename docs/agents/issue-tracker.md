@@ -1,10 +1,10 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `realJohnDoe/tracemap`. Use the `gh` CLI for all operations. In sessions without `gh` (for example Claude Code on the web), use the equivalent GitHub MCP tools (`issue_write`, `issue_read`, `list_issues`, `sub_issue_write`, …); the conventions below are the same.
+Issues and specs for this repo live as GitHub issues in `realJohnDoe/tracemap`. Use `gh api` (REST): it works everywhere, while `gh issue` and `gh pr` need GraphQL, which cloud sessions refuse.
 
 ## Conventions
 
-Label, order and structure every issue as the workshop plugin's `conventions` skill says, which also covers blocked-by edges and sub-issues. Everything else is plain `gh issue …`, run inside the clone so `gh` infers the repo.
+Label, order and structure every issue as the workshop plugin's `conventions` skill says, which also covers blocked-by edges and sub-issues.
 
 ## Pull requests as a triage surface
 
@@ -16,4 +16,4 @@ Create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Run `gh issue view <number> --json number,title,body,labels,comments`.
+Run `gh api repos/realJohnDoe/tracemap/issues/<number>` plus `gh api repos/realJohnDoe/tracemap/issues/<number>/comments`.

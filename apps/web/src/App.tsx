@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
 import {
   COLOR_NAMES,
@@ -10,19 +10,22 @@ import {
   parseTrace,
   renderTraceMap,
   type ColorName,
+  type Theme,
 } from "@tracemap/core";
 import { COMPARE_EXAMPLE, SINGLE_EXAMPLE, SINGLE_HIGHLIGHT } from "./examples";
 import { download, serializeSvg, svgToPngBlob } from "./lib/export";
 import { usePageTheme } from "./lib/pageTheme";
 import { clampStep, fromSpec, highlightRange, toSpec, type Side, type View } from "./lib/view";
 
-const btn =
-  "cursor-pointer rounded-md border border-line bg-panel px-3 py-[5px] text-[13px] text-ink hover:border-accent";
-const lbl = "flex justify-between text-[11px] uppercase tracking-[0.08em] text-muted";
-const val = "font-mono text-[13px] font-semibold normal-case tracking-normal text-ink";
-const field = "rounded-md border border-line bg-bg px-2 py-[5px] text-[13px] text-ink";
-const area =
-  "w-full resize-y whitespace-pre overflow-auto rounded-md border border-line bg-bg p-2.5 font-mono text-xs leading-normal text-ink";
+const control =
+  "rounded-(--radius) border border-transparent bg-raised text-text hover:border-muted";
+const btn = `${control} inline-flex h-(--control-height) cursor-pointer items-center justify-center whitespace-nowrap px-(--control-pad)`;
+const lbl = "flex justify-between gap-2 text-(length:--small-size) text-muted";
+const val = "font-semibold tabular-nums text-text";
+const field = `${control} h-(--control-height) w-full min-w-0 px-(--control-pad) placeholder:text-muted`;
+const area = `${control} w-full resize-y overflow-auto whitespace-pre p-3 font-mono text-xs leading-normal`;
+// --now is the edge, not the text color: on the light page it is under 4.5:1.
+const alert = "m-0 border-l-2 border-now pl-3 text-(length:--small-size)";
 
 // Same defaults as `tracemap compare`: titled before and after, both sides in the same color.
 const SIDES: [Side, Side] = [
@@ -47,6 +50,39 @@ const SINGLE: Side = {
   highlight: SINGLE_HIGHLIGHT,
 };
 
+function Slider({
+  id,
+  label,
+  value,
+  n,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  n: number;
+  onChange: (k: number) => void;
+}) {
+  const f = (value - 1) / Math.max(1, n - 1);
+  return (
+    <div className="grid content-start gap-1">
+      <label htmlFor={id} className={lbl}>
+        {label} <b className={val}>{n ? `${value} / ${n}` : "0 / 0"}</b>
+      </label>
+      <input
+        id={id}
+        type="range"
+        min={1}
+        max={Math.max(1, n)}
+        value={value}
+        // The fill ends under the middle of the knob.
+        style={{ "--fill": `calc(${f * 100}% + var(--knob-size) * ${0.5 - f})` } as CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
 /** One panel's controls: Compare mode shows two, single mode one with Play and Prev/Next as `extras`. */
 function SideControls({
   id,
@@ -68,82 +104,74 @@ function SideControls({
   const set = (patch: Partial<Side>) => onChange({ ...side, ...patch });
 
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 rounded-lg border border-line bg-panel px-4 py-3.5">
-      {name && <legend className="px-1 font-medium">{name}</legend>}
-      <label htmlFor={`${id}-title`} className={lbl}>
-        Title
-      </label>
-      <input
-        id={`${id}-title`}
-        type="text"
-        className={field}
-        placeholder="Optional, drawn above the panel"
-        value={side.title}
-        onChange={(e) => set({ title: e.target.value })}
-      />
-      <label htmlFor={`${id}-color`} className={lbl}>
-        Color
-      </label>
-      <select
-        id={`${id}-color`}
-        className={field}
-        value={side.color}
-        onChange={(e) => set({ color: e.target.value as ColorName })}
-      >
-        {COLOR_NAMES.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-      <label htmlFor={`${id}-from`} className={lbl}>
-        Highlight from <b className={val}>{n ? `${from} / ${n}` : "0 / 0"}</b>
-      </label>
-      <input
-        id={`${id}-from`}
-        type="range"
-        min={1}
-        max={Math.max(1, n)}
-        value={from}
-        onChange={(e) => {
-          const k = Number(e.target.value);
-          set({ highlight: [k, Math.max(k, to)] });
-        }}
-      />
-      <label htmlFor={`${id}-to`} className={lbl}>
-        Highlight to <b className={val}>{n ? `${to} / ${n}` : "0 / 0"}</b>
-      </label>
-      <input
-        id={`${id}-to`}
-        type="range"
-        min={1}
-        max={Math.max(1, n)}
-        value={to}
-        onChange={(e) => {
-          const k = Number(e.target.value);
-          set({ highlight: [Math.min(from, k), k] });
-        }}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        {extras}
-        <button className={btn} onClick={() => set({ highlight: null })}>
-          Whole trace
-        </button>
-      </div>
-      {showTrace && (
-        <>
-          <label htmlFor={`${id}-trace`} className={lbl}>
-            Trace
+    <fieldset className="m-0 min-w-0 border-0 p-0">
+      {name && <legend className="mb-2 p-0 font-semibold">{name}</legend>}
+      <div className={`grid gap-x-4 gap-y-3.5 ${name ? "" : "sm:grid-cols-2"}`}>
+        <div className="grid gap-1">
+          <label htmlFor={`${id}-title`} className={lbl}>
+            Title
           </label>
-          <textarea
-            id={`${id}-trace`}
-            className={`${area} min-h-[180px]`}
-            spellCheck={false}
-            value={side.trace}
-            onChange={(e) => set({ trace: e.target.value })}
+          <input
+            id={`${id}-title`}
+            type="text"
+            className={field}
+            placeholder="Optional"
+            value={side.title}
+            onChange={(e) => set({ title: e.target.value })}
           />
-        </>
-      )}
+        </div>
+        <div className="grid gap-1">
+          <label htmlFor={`${id}-color`} className={lbl}>
+            Color
+          </label>
+          <select
+            id={`${id}-color`}
+            className={field}
+            value={side.color}
+            onChange={(e) => set({ color: e.target.value as ColorName })}
+          >
+            {COLOR_NAMES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Slider
+          id={`${id}-from`}
+          label="Highlight from"
+          value={from}
+          n={n}
+          onChange={(k) => set({ highlight: [k, Math.max(k, to)] })}
+        />
+        <Slider
+          id={`${id}-to`}
+          label="Highlight to"
+          value={to}
+          n={n}
+          onChange={(k) => set({ highlight: [Math.min(from, k), k] })}
+        />
+        <div className="col-span-full flex flex-wrap items-center gap-2">
+          {extras}
+          <button className={btn} onClick={() => set({ highlight: null })}>
+            Whole trace
+          </button>
+        </div>
+        {showTrace && (
+          <div className="grid gap-1">
+            <label htmlFor={`${id}-trace`} className={lbl}>
+              Trace
+            </label>
+            <textarea
+              id={`${id}-trace`}
+              className={`${area} min-h-[180px]`}
+              spellCheck={false}
+              value={side.trace}
+              onChange={(e) => set({ trace: e.target.value })}
+            />
+          </div>
+        )}
+      </div>
     </fieldset>
   );
 }
@@ -151,11 +179,11 @@ function SideControls({
 export default function App() {
   const [view, setView] = useState<View>({
     mode: "single",
-    theme: "light",
+    theme: null,
     single: SINGLE,
     sides: SIDES,
   });
-  const { mode, theme, single: panel, sides } = view;
+  const { mode, single: panel, sides } = view;
   const [pageTheme, togglePageTheme] = usePageTheme();
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("");
@@ -170,10 +198,11 @@ export default function App() {
   const n = steps.length;
   const [from, to] = highlightRange(panel.highlight, n);
 
-  const spec = useMemo(() => toSpec(view), [view]);
+  const spec = useMemo(() => toSpec(view, pageTheme), [view, pageTheme]);
+  const theme = spec.theme;
   const svg = useMemo(() => renderTraceMap(spec), [spec]);
 
-  const setTheme = (t: View["theme"]) => setView((v) => ({ ...v, theme: t }));
+  const setTheme = (t: Theme) => setView((v) => ({ ...v, theme: t }));
   const setSides = (s: View["sides"]) => setView((v) => ({ ...v, sides: s }));
   const setPanel = (p: Side) => setView((v) => ({ ...v, single: p }));
   const setHighlight = (h: Side["highlight"]) =>
@@ -363,9 +392,13 @@ export default function App() {
     setPlaying(false);
     setView((v) => ({ ...v, mode: m }));
   };
-  const modeBtn = (m: View["mode"], name: string) => (
+  const modeBtn = (m: View["mode"], name: string, shape: string) => (
     <button
-      className={`${btn} ${mode === m ? "!border-accent font-medium" : ""}`}
+      className={`${btn} flex-1 ${shape} ${
+        mode === m
+          ? "z-1 !border-accent !bg-[color-mix(in_srgb,var(--accent)_22%,var(--bg))] font-semibold"
+          : ""
+      }`}
       aria-pressed={mode === m}
       onClick={() => switchMode(m)}
     >
@@ -374,74 +407,70 @@ export default function App() {
   );
 
   return (
-    <div className="mx-auto flex max-w-[980px] flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="m-0 text-[22px] font-semibold tracking-tight text-balance">Trace Map</h1>
-          <button
-            type="button"
-            onClick={togglePageTheme}
-            className="theme-fade relative grid size-9 cursor-pointer place-items-center rounded-full border border-line bg-panel text-ink hover:border-accent"
-            aria-label={`Switch to ${pageTheme === "dark" ? "light" : "dark"} page theme`}
-          >
-            <Moon
-              size={18}
-              aria-hidden="true"
-              className={`theme-icon absolute ${pageTheme === "dark" ? "rotate-0 opacity-100" : "-rotate-90 opacity-0"}`}
-            />
-            <Sun
-              size={18}
-              aria-hidden="true"
-              className={`theme-icon absolute ${pageTheme === "dark" ? "rotate-90 opacity-0" : "rotate-0 opacity-100"}`}
-            />
-          </button>
+    <>
+      <header className="flex min-h-(--header-height) flex-wrap items-center gap-x-3.5 gap-y-2 px-(--gutter) py-2">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <img
+            src="./apple-touch-icon.png"
+            alt=""
+            className="size-6 rounded-md sm:size-7"
+            width={28}
+            height={28}
+          />
+          <h1 className="m-0 whitespace-nowrap text-(length:--brand-size) font-semibold">
+            Trace Map
+          </h1>
         </div>
-        <p className="m-0 max-w-[65ch] text-muted">
-          Draws a trace through the directory tree. Pick the highlight, the steps drawn in color;
-          everything else stays neutral grey. Compare draws two traces side by side on the same
-          tree, typically before and after a change.
+        <p className="m-0 min-w-0 flex-1 pl-1.5 text-(length:--small-size) text-muted max-sm:hidden">
+          Draws a trace through the directory tree.
         </p>
-        <div className="mt-1 flex gap-2" role="group" aria-label="Mode">
-          {modeBtn("single", "Single trace")}
-          {modeBtn("compare", "Compare")}
-          <label className="ml-auto flex cursor-pointer items-center gap-2 text-[13px] text-ink">
-            <input
-              type="checkbox"
-              checked={theme === "dark"}
-              onChange={(e) => setTheme(e.target.checked ? "dark" : "light")}
-            />
-            Dark theme
-          </label>
+        <div className="flex max-sm:order-1 max-sm:basis-full" role="group" aria-label="Mode">
+          {modeBtn("single", "Single trace", "rounded-r-none")}
+          {modeBtn("compare", "Compare", "-ml-px rounded-l-none")}
         </div>
+        <button
+          type="button"
+          onClick={togglePageTheme}
+          className={`theme-fade ${btn} relative w-(--control-height) !px-0 max-sm:ml-auto`}
+          aria-label={`Switch to ${pageTheme === "dark" ? "light" : "dark"} page theme`}
+        >
+          <Moon
+            size={18}
+            aria-hidden="true"
+            className={`theme-icon absolute ${pageTheme === "dark" ? "rotate-0 opacity-100" : "-rotate-90 opacity-0"}`}
+          />
+          <Sun
+            size={18}
+            aria-hidden="true"
+            className={`theme-icon absolute ${pageTheme === "dark" ? "rotate-90 opacity-0" : "rotate-0 opacity-100"}`}
+          />
+        </button>
       </header>
 
-      {shareError && (
-        <p
-          role="alert"
-          className="m-0 rounded-lg border border-line bg-panel px-4 py-2.5 text-[13px] text-now"
-        >
-          {shareError}
-        </p>
-      )}
+      <main className="mx-auto flex max-w-[calc(980px+2*var(--gutter))] flex-col gap-(--gap) px-(--gutter) pt-1">
+        {shareError && (
+          <p role="alert" className={alert}>
+            {shareError}
+          </p>
+        )}
 
-      {mode === "compare" ? (
-        <section aria-label="Trace map spec" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <SideControls
-            id="left"
-            name="Left"
-            side={sides[0]}
-            onChange={(l) => setSides([l, sides[1]])}
-          />
-          <SideControls
-            id="right"
-            name="Right"
-            side={sides[1]}
-            onChange={(r) => setSides([sides[0], r])}
-          />
-        </section>
-      ) : (
-        <>
-          <section aria-label="Trace map spec">
+        <section aria-label="Trace map spec" className="flex flex-col gap-3.5">
+          {mode === "compare" ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <SideControls
+                id="left"
+                name="Left"
+                side={sides[0]}
+                onChange={(l) => setSides([l, sides[1]])}
+              />
+              <SideControls
+                id="right"
+                name="Right"
+                side={sides[1]}
+                onChange={(r) => setSides([sides[0], r])}
+              />
+            </div>
+          ) : (
             <SideControls
               id="single"
               side={panel}
@@ -450,20 +479,20 @@ export default function App() {
               extras={
                 <>
                   <button
-                    className={btn}
+                    className={`${btn} w-(--control-height) !px-0`}
                     aria-label="Previous step"
                     onClick={() => goStep(single ? from - 1 : from)}
                   >
                     ◀
                   </button>
                   <button
-                    className={`${btn} !border-accent !bg-accent font-medium !text-bg`}
+                    className={`${btn} !border-accent !bg-accent font-semibold !text-on-accent`}
                     onClick={togglePlay}
                   >
                     {playing ? "Pause" : "Play"}
                   </button>
                   <button
-                    className={btn}
+                    className={`${btn} w-(--control-height) !px-0`}
                     aria-label="Next step"
                     onClick={() => goStep(single ? from + 1 : from)}
                   >
@@ -472,9 +501,24 @@ export default function App() {
                 </>
               }
             />
-          </section>
+          )}
+          <label className="flex min-h-7 cursor-pointer items-center gap-2 self-start">
+            <input
+              type="checkbox"
+              checked={theme === "dark"}
+              onChange={(e) => setTheme(e.target.checked ? "dark" : "light")}
+            />
+            Dark theme
+          </label>
+          <p className="m-0 text-(length:--small-size) leading-normal text-muted">
+            Pick the highlight, the steps drawn in color; everything else stays neutral grey.
+            Compare draws two traces side by side on the same tree, typically before and after a
+            change.
+          </p>
+        </section>
 
-          <div className="flex min-h-[3.2em] flex-col gap-0.5 px-0.5" aria-live="polite">
+        {mode === "single" && (
+          <div className="flex min-h-[3.2em] flex-col gap-0.5" aria-live="polite">
             {s ? (
               <>
                 <div className="break-words font-mono text-[13px] font-semibold">
@@ -491,124 +535,125 @@ export default function App() {
               )
             )}
           </div>
-        </>
-      )}
-
-      <div
-        ref={panelRef}
-        className="overflow-x-auto rounded-lg border border-line bg-panel [&_svg]:block"
-      >
-        {svg ? (
-          <div dangerouslySetInnerHTML={{ __html: svg }} />
-        ) : (
-          <p className="m-0 p-4 text-[13px] text-now">
-            No paths found. Put one file or directory path on each line.
-          </p>
         )}
-      </div>
 
-      <details className="rounded-lg border border-line bg-panel px-4 py-2.5">
-        <summary className="cursor-pointer font-medium">
-          {mode === "single" ? "Trace input, export and share" : "Export and share"}
-        </summary>
-        <div className="mt-2.5 flex flex-col gap-2.5">
-          {mode === "single" && (
-            <>
-              <p className="m-0 max-w-[70ch] text-xs text-muted">
-                One file or directory path per line, in the order it was visited. A trailing slash
-                marks a directory. Text after <code>#</code> on a line becomes the note for that
-                step. Lines that start with <code>#</code> are ignored.
-              </p>
-              <textarea
-                className={`${area} min-h-[220px]`}
-                spellCheck={false}
-                aria-label="Trace input"
-                value={text}
-                onChange={(e) => editPanel({ ...panel, trace: e.target.value })}
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <label className={btn} htmlFor="file">
-                  Load .txt file
-                </label>
-                <input
-                  id="file"
-                  type="file"
-                  accept=".txt,text/plain"
-                  hidden
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    void f.text().then(loadText);
-                    e.target.value = "";
-                  }}
-                />
-                <button
-                  className={btn}
-                  onClick={() =>
-                    editPanel({ ...panel, trace: SINGLE.trace, highlight: SINGLE.highlight })
-                  }
-                >
-                  Reset example
-                </button>
-              </div>
-            </>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <button className={btn} onClick={() => void copySvg()}>
-              Copy SVG
-            </button>
-            <button className={btn} onClick={() => void savePng()}>
-              Download PNG
-            </button>
-            <button className={btn} onClick={saveSvg}>
-              Download SVG
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button className={btn} onClick={() => void copyLink()}>
-              Copy share link
-            </button>
-            <button className={btn} onClick={() => void copyCommand()}>
-              Copy CLI command
-            </button>
-            <button className={btn} onClick={saveSpec}>
-              Download trace map spec
-            </button>
-            <button className={btn} onClick={saveTraces}>
-              Download trace files
-            </button>
-          </div>
-          <div className="min-h-[1.4em] text-xs text-muted" role="status">
-            {status}
-          </div>
-          {svgSource && (
-            <textarea
-              className={`${area} min-h-[120px]`}
-              aria-label="Text to copy"
-              readOnly
-              value={svgSource}
-              onFocus={(e) => e.currentTarget.select()}
-            />
+        {/* The image's own background gives way to the page's only while both have the same theme. */}
+        <div
+          ref={panelRef}
+          className={`overflow-x-auto border-y border-line py-3 [&_svg]:block [&_svg_text]:font-mono ${
+            theme === pageTheme ? "[&_svg>rect:first-child]:fill-transparent" : ""
+          }`}
+        >
+          {svg ? (
+            <div className="mx-auto w-fit" dangerouslySetInnerHTML={{ __html: svg }} />
+          ) : (
+            <p className={alert}>No paths found. Put one file or directory path on each line.</p>
           )}
         </div>
-      </details>
 
-      <footer className="text-center text-xs text-muted">
-        by{" "}
-        <a
-          className="text-muted underline underline-offset-2 hover:text-ink"
-          href="https://realjohndoe.github.io/"
-        >
-          Johannes Döllinger
-        </a>{" "}
-        ·{" "}
-        <a
-          className="text-muted underline underline-offset-2 hover:text-ink"
-          href="https://github.com/realJohnDoe/tracemap"
-        >
-          Source
-        </a>
-      </footer>
-    </div>
+        <details>
+          <summary className="cursor-pointer">
+            {mode === "single" ? "Trace input, export and share" : "Export and share"}
+          </summary>
+          <div className="mt-2.5 flex flex-col gap-2.5">
+            {mode === "single" && (
+              <>
+                <p className="m-0 max-w-[70ch] text-xs text-muted">
+                  One file or directory path per line, in the order it was visited. A trailing slash
+                  marks a directory. Text after <code>#</code> on a line becomes the note for that
+                  step. Lines that start with <code>#</code> are ignored.
+                </p>
+                <textarea
+                  className={`${area} min-h-[220px]`}
+                  spellCheck={false}
+                  aria-label="Trace input"
+                  value={text}
+                  onChange={(e) => editPanel({ ...panel, trace: e.target.value })}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className={btn} htmlFor="file">
+                    Load .txt file
+                  </label>
+                  <input
+                    id="file"
+                    type="file"
+                    accept=".txt,text/plain"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      void f.text().then(loadText);
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    className={btn}
+                    onClick={() =>
+                      editPanel({ ...panel, trace: SINGLE.trace, highlight: SINGLE.highlight })
+                    }
+                  >
+                    Reset example
+                  </button>
+                </div>
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button className={btn} onClick={() => void copySvg()}>
+                Copy SVG
+              </button>
+              <button className={btn} onClick={() => void savePng()}>
+                Download PNG
+              </button>
+              <button className={btn} onClick={saveSvg}>
+                Download SVG
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button className={btn} onClick={() => void copyLink()}>
+                Copy share link
+              </button>
+              <button className={btn} onClick={() => void copyCommand()}>
+                Copy CLI command
+              </button>
+              <button className={btn} onClick={saveSpec}>
+                Download trace map spec
+              </button>
+              <button className={btn} onClick={saveTraces}>
+                Download trace files
+              </button>
+            </div>
+            <div className="min-h-[1.4em] text-xs text-muted" role="status">
+              {status}
+            </div>
+            {svgSource && (
+              <textarea
+                className={`${area} min-h-[120px]`}
+                aria-label="Text to copy"
+                readOnly
+                value={svgSource}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            )}
+          </div>
+        </details>
+
+        <footer className="text-center text-xs text-muted">
+          by{" "}
+          <a
+            className="text-muted underline underline-offset-2 hover:text-text"
+            href="https://realjohndoe.github.io/"
+          >
+            Johannes Döllinger
+          </a>{" "}
+          ·{" "}
+          <a
+            className="text-muted underline underline-offset-2 hover:text-text"
+            href="https://github.com/realJohnDoe/tracemap"
+          >
+            Source
+          </a>
+        </footer>
+      </main>
+    </>
   );
 }

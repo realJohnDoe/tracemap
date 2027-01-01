@@ -18,12 +18,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/checkout@v7
-      - name: Check commit messages against the title
+      - name: Check commit messages and changed files against the title
         shell: bash # for pipefail
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_TITLE: ${{ github.event.pull_request.title }}
-          COMMITS: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/commits
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
         run: |
-          gh api --paginate "$COMMITS" --jq '.[].commit.message | @json' |
-            node .github/scripts/release-type.mjs
+          gh api --paginate "$PR/files" --jq '.[] | .filename, .previous_filename // empty' > "$RUNNER_TEMP/files"
+          gh api --paginate "$PR/commits" --jq '.[].commit.message | @json' |
+            node .github/scripts/release-type.mjs "$RUNNER_TEMP/files"

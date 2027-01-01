@@ -1,7 +1,15 @@
 {
   "branches": ["main"],
   "plugins": [
-    "@semantic-release/commit-analyzer",
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "releaseRules": [
+          { "scope": "web", "release": false },
+          { "scope": "skills", "release": false }
+        ]
+      }
+    ],
     "@semantic-release/release-notes-generator",
     ["@semantic-release/npm", { "pkgRoot": "packages/cli", "tarballDir": "release" }],
     ["@semantic-release/github", { "assets": [{ "path": "release/*.tgz" }] }]

@@ -11,7 +11,8 @@ export interface Side {
 /** Everything the page edits: single mode uses `single`, compare mode uses `sides`. */
 export interface View {
   mode: "single" | "compare";
-  theme: Theme;
+  /** The image's own theme; null while it still follows the page's. */
+  theme: Theme | null;
   single: Side;
   sides: [Side, Side];
 }
@@ -31,9 +32,9 @@ export const toPanel = (s: Side): Panel => ({
 });
 
 /** The spec the view draws. */
-export const toSpec = (v: View): TraceMapSpec => ({
+export const toSpec = (v: View, pageTheme: Theme): TraceMapSpec => ({
   panels: v.mode === "compare" ? [toPanel(v.sides[0]), toPanel(v.sides[1])] : [toPanel(v.single)],
-  theme: v.theme,
+  theme: v.theme ?? pageTheme,
 });
 
 /** Shows a spec, keeping the other mode's edits from `prev`. */

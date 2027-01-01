@@ -31,7 +31,7 @@ const SPECS: Record<string, TraceMapSpec> = {
 describe("view <-> spec", () => {
   for (const [name, spec] of Object.entries(SPECS)) {
     it(`round-trips ${name}`, () => {
-      expect(normalizeSpec(toSpec(fromSpec(spec, PREV)))).toEqual(normalizeSpec(spec));
+      expect(normalizeSpec(toSpec(fromSpec(spec, PREV), "light"))).toEqual(normalizeSpec(spec));
     });
   }
 
@@ -43,8 +43,13 @@ describe("view <-> spec", () => {
     expect(fromSpec(SPECS["single with defaults"], view).sides).toEqual(view.sides);
   });
 
+  it("follows the page theme until the image has its own", () => {
+    expect(toSpec({ ...PREV, theme: null }, "dark").theme).toBe("dark");
+    expect(toSpec(fromSpec(SPECS["single with defaults"], PREV), "dark").theme).toBe("light");
+  });
+
   it("turns an empty title into no title", () => {
-    expect(toSpec(PREV).panels[0].title).toBeUndefined();
+    expect(toSpec(PREV, "light").panels[0].title).toBeUndefined();
   });
 });
 

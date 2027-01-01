@@ -1,15 +1,12 @@
 @import "tailwindcss";
+@import "./family.css";
 
-/* Theme tokens live in CSS variables so the generated SVG can reference them directly. */
+/* Theme tokens live in CSS variables; the shared ones are in family.css. */
 /* Follows the OS until the user picks a side; the pick sets data-theme on <html> (see lib/pageTheme.ts). */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#eef1f4, #11161d);
-  --panel: light-dark(#f9fafb, #171e27);
-  --ink: light-dark(#1b2430, #dde3ea);
-  --muted: light-dark(#5d6877, #93a0b0);
-  --line: light-dark(#d5dae1, #2a3340);
   --accent: light-dark(#2a5bd7, #6e9bff);
+  --on-accent: light-dark(#ffffff, #0c0f13);
   --now: light-dark(#d9531e, #ff8a4c);
 }
 :root[data-theme="light"] {
@@ -18,29 +15,90 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+/* Phones: below Tailwind's `sm`. */
+@media (width < 40rem) {
+  :root {
+    --header-height: var(--header-height-phone);
+    --brand-size: var(--brand-size-phone);
+    --gutter: var(--gutter-phone);
+    --gap: var(--gap-phone);
+    --control-height: var(--control-height-touch);
+  }
+}
 
 @theme inline {
   --color-bg: var(--bg);
-  --color-panel: var(--panel);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
+  --color-raised: var(--raised);
   --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-now: var(--now);
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
 }
 
 @layer base {
   body {
-    @apply bg-bg text-ink font-sans text-sm leading-normal;
-    padding-block: 20px 40px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    @apply bg-bg text-text font-sans;
+    font-size: var(--text-size);
+    line-height: 1.45;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      max(16px, env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
   }
-  input[type="range"] {
-    @apply w-full m-0;
+  select {
+    appearance: none;
+    padding-right: 34px;
+    text-overflow: ellipsis;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--text-2) 50%),
+      linear-gradient(-45deg, transparent 50%, var(--text-2) 50%);
+    background-size: 6px 6px;
+    background-position:
+      right 18px center,
+      right 12px center;
+    background-repeat: no-repeat;
+  }
+  option {
+    background: var(--raised);
+    color: var(--text);
+  }
+  input[type="checkbox"] {
+    @apply m-0 size-[18px];
     accent-color: var(--accent);
+  }
+  /* The accent fills the track up to --fill, which the slider sets from its value. */
+  input[type="range"] {
+    @apply m-0 block h-7 w-full cursor-pointer appearance-none bg-transparent;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: var(--track-height);
+    border-radius: var(--track-height);
+    background: linear-gradient(90deg, var(--accent) var(--fill), var(--track) var(--fill));
+  }
+  input[type="range"]::-moz-range-track {
+    height: var(--track-height);
+    border-radius: var(--track-height);
+    background: linear-gradient(90deg, var(--accent) var(--fill), var(--track) var(--fill));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--knob-size);
+    height: var(--knob-size);
+    margin-top: calc((var(--track-height) - var(--knob-size)) / 2);
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: var(--knob-size);
+    height: var(--knob-size);
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg);
   }
   .theme-icon {
     transition:
@@ -61,7 +119,7 @@
       transition: none;
     }
   }
-  :is(button, input, textarea, summary):focus-visible {
+  :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }

@@ -30,11 +30,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run fmt:check
-      - run: pnpm run typecheck
-      - run: pnpm run lint
-      # Golden-SVG tests: fail when rendering changes.
-      - run: pnpm test
+      # Formatter, types, lint, golden-SVG tests (fail when rendering changes) and build; see `check` in package.json.
+      - run: pnpm run check
       # Run the tarball npm would install, from outside the workspace, so a missing dependency fails here.
       - run: |
           pnpm --filter @realjohndoe/tracemap pack --pack-destination "$RUNNER_TEMP/pack"

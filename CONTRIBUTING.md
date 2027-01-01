@@ -22,9 +22,12 @@ Run from the repo root:
 ```sh
 pnpm install
 pnpm run dev        # web app dev server (vp dev)
+pnpm run fmt        # format (vp fmt); fmt:check verifies without writing
+pnpm run lint       # vp lint
 pnpm run typecheck  # tsc in every workspace
 pnpm test           # golden-SVG tests (vp test)
 pnpm run build      # production build into apps/web/dist/
+pnpm run check      # everything CI's build job runs: fmt:check, typecheck, lint, test, build
 ```
 
 After an intended rendering change, regenerate the golden SVGs with `UPDATE_GOLDEN=1 pnpm test` and review the diff.

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The Trace Map logo redrawn for tab size: fewer dots, heavier lines, on a 2-unit grid so it stays sharp at 16px. -->
+  <defs>
+    <linearGradient id="trace" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="26">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset=".5" stop-color="#4c8dff"/>
+      <stop offset="1" stop-color="#b266ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#0b1130"/>
+  <path d="M14 16H26" fill="none" stroke="#c3d0ea" stroke-width="4"/>
+  <path d="M6 6H26M14 6V26H26" fill="none" stroke="url(#trace)" stroke-width="4" stroke-linejoin="round"/>
+  <g fill="#22d3ee"><circle cx="6" cy="6" r="4"/><circle cx="26" cy="6" r="4"/></g>
+  <circle cx="26" cy="16" r="4" fill="#c3d0ea"/>
+  <circle cx="26" cy="26" r="4" fill="#b266ff"/>
+</svg>
